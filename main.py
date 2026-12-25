@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from agent import generate_questions
+from agent import generate_questions, evaluate_answers
 from timer import timed_input
 
 TIME_LIMIT = 180
@@ -44,7 +44,19 @@ def main():
 
     completed_on_time = sum(a["within_time_limit"] for a in answers)
     print(f"\nInterview complete! {completed_on_time}/{len(answers)} answers within 3 minutes.")
+    print("\nEvaluating your answers...")
+    evaluations = evaluate_answers(resume, job_description, answers)
+
+    print("\nInterview results")
+
+    for number, evaluation in enumerate(evaluations, start=1):
+        print(f"\nQuestion {number}: {evaluation['score']}/10")
+        print(f"Feedback: {evaluation['feedback']}")
+
+    overall_score = sum(e["score"] for e in evaluations) / len(evaluations)
+    print(f"\nOverall score: {overall_score:.1f}/10")
 
 
 if __name__ == "__main__":
     main()
+
