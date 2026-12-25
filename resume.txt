@@ -1,0 +1,2 @@
+Junior Python developer with experience in Flask, REST APIs, Git,
+and a small chatbot project using an LLM API.

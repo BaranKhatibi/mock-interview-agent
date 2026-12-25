@@ -1,0 +1,2 @@
+Junior AI Engineer: develop Python applications, integrate LLM APIs,
+understand REST APIs, debug code, and collaborate using Git.
