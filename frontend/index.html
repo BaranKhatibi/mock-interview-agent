@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Interview Agent</title>
+<link rel="stylesheet" href="styles.css"><script src="app.js" defer></script>
+</head>
+<body>
+<div class="dashboard">
+ <aside class="sidebar">
+   <div class="brand"><div class="logo">M</div><div><strong>Mock Interview</strong><small>Agent</small></div></div>
+   <div class="timer-card"><span class="label">TIME REMAINING</span><div id="timer">03:00</div><p id="timer-status">Per question</p><div class="track"><div id="timer-bar"></div></div></div>
+   <section><span class="label">INTERVIEW PROGRESS</span><div class="progress-label"><span id="progress-text">Ready to begin</span><strong id="progress-count">0/5</strong></div><div id="steps"></div></section>
+   <section class="documents"><span class="label">YOUR DOCUMENTS</span>
+      <button class="document-btn" id="resume-btn"><span class="file-icon">▤</span><span><strong>Resume</strong><small id="resume-status">Add text, PDF or image</small></span><b>+</b></button>
+      <button class="document-btn" id="job-btn"><span class="file-icon">▤</span><span><strong>Job description</strong><small id="job-status">Add text, PDF or image</small></span><b>+</b></button>
+   </section>
+   <button id="reset-btn" class="reset" hidden>↻ New interview</button>
+ </aside>
+ <main class="main">
+   <header><div><span class="eyebrow">PRACTICE SPACE</span><h1>Interview session</h1></div><div class="status"><i></i><span id="session-status">Ready</span></div></header>
+   <section id="chat" class="chat" aria-live="polite">
+      <div id="welcome" class="welcome"><div class="welcome-icon">✳</div><h2>Let's get you interview-ready.</h2><p>Practice five tailored questions, take up to three minutes per answer, and get feedback on your performance.</p><button class="primary" id="start-btn" disabled>Start interview →</button><button class="text-btn" id="demo-btn">Try a sample interview</button></div>
+   </section>
+   <section id="composer" class="composer" hidden><div class="input-shell"><textarea id="answer-input" rows="2" placeholder="Type your answer..." aria-label="Your answer"></textarea><button id="send-btn" aria-label="Submit answer">↑</button></div><div class="hint">Enter to send · Shift + Enter for a new line</div></section>
+   <div id="results-action" hidden><button class="primary" id="score-btn">Reveal my score →</button></div>
+ </main>
+</div>
+<dialog id="document-dialog"><form id="document-form" method="dialog">
+  <div class="dialog-header"><h2 id="dialog-title">Add resume</h2><button type="button" id="close-dialog" aria-label="Close">×</button></div>
+  <label for="document-text">Paste text</label><textarea id="document-text" rows="7" placeholder="Paste your document here..."></textarea>
+  <div class="or">or</div><label class="file-picker" for="document-file"><strong>↑ Choose a file</strong><small>PDF, TXT, PNG or JPG</small><span id="file-name"></span></label>
+  <input id="document-file" type="file" accept=".txt,.pdf,image/*" hidden>
+  <p class="note">PDF and image extraction will be connected through the backend.</p>
+  <button class="primary" type="submit">Save document</button>
+</form></dialog>
+</body></html>
