@@ -94,3 +94,28 @@ The current terminal countdown uses Windows keyboard input and accepts single-li
 - Persistent interview sessions
 - More detailed feedback and practice recommendations
 
+
+## Backend API
+
+Install dependencies using the project's virtual environment:
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Start the local FastAPI server:
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn backend:app --reload
+```
+
+Open http://127.0.0.1:8000/docs to test the API interactively.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | / | Check that the backend is running |
+| POST | /api/questions | Accept resume and job description text and generate five questions |
+| POST | /api/evaluate | Accept the documents and five question-answer pairs and return scores and feedback |
+
+The current frontend remains a standalone preview until it is connected to these endpoints.
+PDF and image extraction are not implemented yet.
