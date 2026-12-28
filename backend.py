@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 
 from agent import generate_questions, evaluate_answers
 
@@ -58,3 +61,6 @@ def evaluate_interview(request: dict):
 app.add_api_route("/", home, methods=["GET"])
 app.add_api_route("/api/questions", create_questions, methods=["POST"])
 app.add_api_route("/api/evaluate", evaluate_interview, methods=["POST"])
+
+# Serve the frontend from the same server as the API.
+app.mount("/interview", StaticFiles(directory=Path(__file__).parent / "frontend", html=True), name="frontend")

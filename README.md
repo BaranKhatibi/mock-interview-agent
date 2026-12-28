@@ -117,5 +117,5 @@ Open http://127.0.0.1:8000/docs to test the API interactively.
 | POST | /api/questions | Accept resume and job description text and generate five questions |
 | POST | /api/evaluate | Accept the documents and five question-answer pairs and return scores and feedback |
 
-The current frontend remains a standalone preview until it is connected to these endpoints.
+Open http://127.0.0.1:8000/interview/ to use the connected frontend. It calls both API endpoints from the same server. Add resume and job description text or TXT files, or try a sample interview with the LLM.
 PDF and image extraction are not implemented yet.

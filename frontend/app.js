@@ -1,23 +1,34 @@
 const $ = id => document.getElementById(id);
 const documents = { resume: null, job: null };
-const sampleQuestions = [
-  "Tell me about a project where you used Python. What was your role, and how did you approach a difficult problem?",
-  "How would you explain the difference between a REST API endpoint and a function in your code?",
-  "Describe how you would debug a failed API request. What would you check first?",
-  "How would you safely store an API key in a Python application?",
-  "When working with an LLM, how would you check whether the response meets your application's requirements?"
-];
 const state = { questions: [], answers: [], index: 0, deadline: 0, timer: null, active: false };
 let documentType = "resume";
+let starting = false;
+
+async function postJSON(path, data) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(typeof error.detail === "string" ? error.detail : `Server error (${response.status}).`);
+  }
+  return response.json();
+}
+
+function interviewDocuments() {
+  return { resume: documents.resume.text, job_description: documents.job.text };
+}
 
 function updateDocuments() {
   for (const type of ["resume", "job"]) {
     const doc = documents[type];
-    $(type + "-status").textContent = doc ? doc.name : "Add text, PDF or image";
+    $(type + "-status").textContent = doc ? doc.name : "Add text or TXT file";
     $(type + "-btn").classList.toggle("ready", Boolean(doc));
     $(type + "-btn").querySelector("b").textContent = doc ? "✓" : "+";
   }
-  $("start-btn").disabled = !(documents.resume && documents.job);
+  if ($("start-btn")) $("start-btn").disabled = starting || !(documents.resume?.text && documents.job?.text);
 }
 
 function openDocument(type) {
@@ -49,8 +60,10 @@ $("document-form").onsubmit = async event => {
   if (!text && !file) return;
   if (text) documents[documentType] = { name: "Text added", text };
   else if (file.name.toLowerCase().endsWith(".txt")) {
-    documents[documentType] = { name: file.name, text: await file.text() };
-  } else documents[documentType] = { name: file.name, file };
+    const fileText = (await file.text()).trim();
+    if (!fileText) { $("file-name").textContent = "This file is empty."; return; }
+    documents[documentType] = { name: file.name, text: fileText };
+  } else { $("file-name").textContent = "Please choose a TXT file or paste text."; return; }
   updateDocuments();
   $("document-dialog").close();
 };
@@ -114,16 +127,33 @@ function showQuestion() {
   $("timer-status").textContent = "Time to answer";
   state.timer = setInterval(tick, 250);
 }
-function startInterview() {
-  if (state.active || state.index === 5) return;
-  state.questions = [...sampleQuestions];
-  $("welcome").remove();
+async function startInterview() {
+  if (starting || state.active || state.index === 5 || !documents.resume?.text || !documents.job?.text) return;
+  starting = true;
   $("resume-btn").disabled = true;
   $("job-btn").disabled = true;
-  $("reset-btn").hidden = false;
-  $("session-status").textContent = "Frontend preview";
-  addMessage("This is a frontend preview with sample questions. Tailored question generation will be connected to the Python backend.");
-  showQuestion();
+  $("demo-btn").disabled = true;
+  $("start-btn").disabled = true;
+  $("session-status").textContent = "Generating questions...";
+  try {
+    const result = await postJSON("/api/questions", interviewDocuments());
+    if (!Array.isArray(result.questions) || result.questions.length !== 5) throw new Error("Expected five questions.");
+    state.questions = result.questions;
+    $("welcome").remove();
+    $("reset-btn").hidden = false;
+    $("session-status").textContent = "Interview in progress";
+    addMessage("Your interview is ready. You have three minutes for each answer.");
+    showQuestion();
+  } catch (error) {
+    $("session-status").textContent = "Request failed";
+    addMessage("Could not generate questions: " + error.message + " Please try again.");
+    $("resume-btn").disabled = false;
+    $("job-btn").disabled = false;
+    $("demo-btn").disabled = false;
+  } finally {
+    starting = false;
+    updateDocuments();
+  }
 }
 function submitAnswer(expired = false) {
   if (!state.active) return;
@@ -147,24 +177,41 @@ function submitAnswer(expired = false) {
   }
 }
 $("start-btn").onclick = startInterview;
-$("demo-btn").onclick = startInterview;
+$("demo-btn").onclick = () => {
+  documents.resume = { name: "Sample resume", text: "Junior Python developer with experience in Flask, REST APIs and AI agents." };
+  documents.job = { name: "Sample job description", text: "Seeking a Python developer with experience building REST APIs, FastAPI applications and LLM integrations." };
+  updateDocuments();
+  startInterview();
+};
 $("send-btn").onclick = () => submitAnswer();
 $("answer-input").onkeydown = event => {
   if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submitAnswer(); }
 };
-$("score-btn").onclick = () => {
-  $("results-action").hidden = true;
+$("score-btn").onclick = async () => {
+  $("score-btn").disabled = true;
+  $("session-status").textContent = "Evaluating answers...";
+  try {
+  const result = await postJSON("/api/evaluate", { ...interviewDocuments(), answers: state.answers });
   const card = document.createElement("div");
   card.className = "score-card";
   const label = document.createElement("p");
   label.textContent = "Overall interview score";
   const heading = document.createElement("strong");
-  heading.textContent = "— / 10";
-  const description = document.createElement("p");
-  description.textContent = "Your five answers are collected. Actual scores and feedback will appear here when the evaluation API is connected.";
-  card.append(label, heading, description);
+  heading.textContent = result.overall_score + " / 10";
+  card.append(label, heading);
   $("chat").append(card);
+  result.evaluations.forEach((evaluation, index) => {
+    addMessage(evaluation.feedback, false, `QUESTION ${index + 1} — ${evaluation.score}/10`);
+  });
+  $("results-action").hidden = true;
+  $("session-status").textContent = "Completed";
   $("chat").scrollTop = $("chat").scrollHeight;
+  } catch (error) {
+    addMessage("Could not evaluate answers: " + error.message + " Please try again.");
+    $("session-status").textContent = "Evaluation failed";
+  } finally {
+    $("score-btn").disabled = false;
+  }
 };
 $("reset-btn").onclick = () => location.reload();
 updateDocuments();
